@@ -158,5 +158,50 @@ int asignar(archivo &a){
          }
         }
     }
-    return 0;
+return 0;
 }
+
+
+    // se llama con mtx tomado
+void terminar(string m){
+    motivo = m;
+    activo = false;
+    cv.notify_all();
+}
+
+void crear(){
+    archivo a;
+    a.id = creados + 1;
+    a.tam = tammin + rand() % (tammax - tammin +1);
+    int r = asignar(a);
+    if (r != 0){
+        cout << "[t=" << segundos() << "s] No se pudo crear archivo " << a.id << " (" << a.tam << " KB)" <<endl;
+        if (r == 1) terminar("no hay espacio suficiente en el disco");
+        else terminar("hay espacio libre pero la fragmentación externa impide la asignacion contigua");
+        return;
+    }
+    creados++;
+    archivos.push_back(a);
+    muestra();
+    cout << "[t=" << segundos() << "s] CREAR archivo " << a.id << " (" << a.tam << " KB): ";
+    if (modo == 3) cout << "indice en [" << rangos(a.indices) << "], ";
+    cout << a.datos.size() << " bloques de datos en [" << rangos(a.datos) << "]" << endl;
+    cout << "  libres: " << libres() << ", fragmentación externa: " << fragmentacion() << "%" <<endl;
+    mapa();
+}
+
+void eliminar(){
+    if (archivos.empty()) return;
+    int k = rand() % archivos.size();
+    archivo a = archivos[k];
+    for (int i = 0; i < (int)a.datos.size(); i++) liberarbloque(a.datos[i]);
+    for (int i = 0; i < (int)a.indices.size(); i++) liberarbloque(a.indices[i]);
+    archivos.erase(archivos.begin() + k);
+    eliminados++;
+    muestra();
+    cout << "[t=" << segundos() << "s] eliminar archivo " << a.id << " (" << a.tam << " KB), libera " << a.datos.size() + a.indices.size() << " bloques"<<endl;
+    cout << " libres: " << libres() <<", fragmentacion externa: " << fragmentacion() << "%" <<endl;
+    mapa();
+}
+
+
