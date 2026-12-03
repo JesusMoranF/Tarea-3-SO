@@ -116,5 +116,25 @@ string corto(string s){
     if (s.size() > 80) return s.substr(0, 80) + "...";
     return s;
 }
+
+// 0 = ok, 1 = no hay espacio total, 2 = hay espacio pero no contiguo
+int asignar(archivo &a){
+    long bytes = (long)a.tam * 1024;
+    int d = techo(bytes, bloquebytes);
+    if (libres() <d) return 1;
+
+    int run = 0, ini= -1;
+    for (int i = 0; i < nbloques && ini < 0; i++){
+        if (disco[i] == 0) run++;
+        else run = 0;
+        if (run == d) ini = i - d + 1;
+    }
+    if (ini <0) return 2;
+    for (int i = 0; i < d; i++){
+        disco[ini + i] = a.id;
+        a.datos.push_back(ini + i);
+}
+    return 0;
+}
     esidx[b] = 0;
 }
