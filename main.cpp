@@ -21,7 +21,7 @@ const int ptr = 4; // bytes por puntero
 int nbloques, bloquekb, bloquebytes, tammin, tammax;
 int modo; // 1 contigua, 2 enlazada, 3 indexada
 string nombremodo;
-vector<int> disco;  // 0 = libre, otro valor = id del archivo dueno
+vector<int> disco;  // 0 = libre, otro valor = id del archivo dueño
 vector<int> sig;    // enlazada es el siguiente bloque de datos, en indexada es el siguiente bloque indice -1 
 vector<int> esidx;  // 1 si el bloque es un bloque indice
 vector<archivo> archivos;
@@ -120,21 +120,43 @@ string corto(string s){
 // 0 = ok, 1 = no hay espacio total, 2 = hay espacio pero no contiguo
 int asignar(archivo &a){
     long bytes = (long)a.tam * 1024;
-    int d = techo(bytes, bloquebytes);
-    if (libres() <d) return 1;
+    int d, ni = 0;
+    if (modo == 2) d = techo(bytes, bloquebytes - ptr);
+    else d = techo(bytes, bloquebytes);
+    if (modo == 3) ni = techo(d, bloquebytes / ptr - 1);
+    if (libres() < d + ni) return 1;
 
-    int run = 0, ini= -1;
-    for (int i = 0; i < nbloques && ini < 0; i++){
-        if (disco[i] == 0) run++;
-        else run = 0;
-        if (run == d) ini = i - d + 1;
+    if (modo == 1){
+        int run = 0, ini = -1;
+        for (int i = 0; i < nbloques && ini < 0; i++){
+            if (disco[i] == 0) run++;
+            else run = 0;
+            if (run==d) ini = i - d +1;
     }
-    if (ini <0) return 2;
-    for (int i = 0; i < d; i++){
-        disco[ini + i] = a.id;
-        a.datos.push_back(ini + i);
-}
+        if (ini < 0) return 2;
+        for (int i = 0; i < d; i++){
+            disco[ini + i] = a.id;
+            a.datos.push_back(ini + i);
+     }
+    }else{
+        int pi = ni, pd = d;
+        int antdato = -1, antidx = -1;
+        for (int i = 0; i < nbloques && (pi > 0 || pd > 0); i++){
+            if (disco[i] != 0) continue;
+            disco[i] = a.id;
+            if (pi > 0){
+                esidx[i] = 1;
+                if (antidx>= 0) sig[antidx] = i;
+                antidx = i;
+                a.indices.push_back(i);
+                pi--;
+            }else{
+                if (modo == 2 && antdato >=0) sig[antdato] = i;
+                antdato = i;
+                a.datos.push_back(i);
+                pd--;
+         }
+        }
+    }
     return 0;
-}
-    esidx[b] = 0;
 }
