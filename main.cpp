@@ -321,8 +321,8 @@ int main(int argc, char *argv[]){
     if (argc > 1 && string(argv[1]) == "rapido") unidad = 1; // 1 ms por segundo simulado solo para pruebas
     srand(time(NULL));
 
-    long mb = leer("Tamano del disco (MB): ", 1, 4096);
-    bloquekb = leer("Tamano del bloque (KB): ", 1, mb * 1024);
+    long mb = leer("Tamaño del disco (MB): ", 1, 4096);
+    bloquekb = leer("Tamaño del bloque (KB): ", 1, mb * 1024);
     nbloques = mb * 1024 / bloquekb;
     bloquebytes = bloquekb * 1024;
 
@@ -336,8 +336,8 @@ int main(int argc, char *argv[]){
         else cout << "  mecanismo invalido" << endl;
     }
 
-    tammin = leer("Tamano minimo de archivo (KB): ", 1, mb*1024);
-    tammax = leer("Tamano maximo de archivo (KB): ", tammin, mb*1024);
+    tammin = leer("Tamaño minimo de archivo (KB): ", 1, mb*1024);
+    tammax = leer("Tamaño maximo de archivo (KB): ", tammin, mb*1024);
 
     disco.assign(nbloques, 0);
     sig.assign(nbloques, -1);
