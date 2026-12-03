@@ -81,7 +81,8 @@ void muestra(){
 void liberarbloque(int b) {
     disco[b] = 0;
     sig[b] = -1;
-
+    esidx[b] = 0;
+}
 
     int segundos(){
     return chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - inicio).count()/unidad;
@@ -284,7 +285,7 @@ void estadisticas(){
     cout << "Bloques usados: " <<usados << " de " << nbloques << " (" << 100.0 * usados/nbloques << "% del disco)"<<endl;
     cout <<"Bloques libres: " << libre<< " (" << (long)libre * bloquekb << " KB)" << endl;
     if (modo == 3) cout<< "Bloques indice: " << overhead << endl;
-    if (modo == 2) cout << "Punteros: " << overhead << " de " <<ptr << " bytes = "<< overhead*ptr << " bytes" < endl;
+    if (modo == 2) cout << "Punteros: " << overhead << " de " <<ptr << " bytes = "<< overhead*ptr << " bytes" << endl;
     cout << "Archivos creados: " << creados << ", eliminados: " <<eliminados << ", presentes: "<< archivos.size()<<endl;
     cout << "Fragmentacion externa final: "<< fragmentacion()<< "%";
     if (nmuestras > 0) cout << ", promedio: "<<sumafrag/nmuestras << "%, maxima: "<<maxfrag<< "%";
