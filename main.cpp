@@ -81,5 +81,40 @@ void muestra(){
 void liberarbloque(int b) {
     disco[b] = 0;
     sig[b] = -1;
+
+
+    int segundos(){
+    return chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - inicio).count()/unidad;
+}
+
+string rangos(vector<int> v){
+    string s = "";
+    int i = 0;
+    while (i < (int)v.size()){
+        int j = i;
+        while (j + 1 < (int)v.size() && v[j + 1] == v[j] + 1) j++;
+        if (s != "") s += ", ";
+        s += to_string(v[i]);
+        if (j > i) s += "-" + to_string(v[j]);
+        i = j + 1;
+ }
+    return s;
+}
+
+// mayuscula = datos, minuscula = bloque indice, '.' = libre
+void mapa(){
+    if (nbloques > 128) return;
+    cout << "  mapa: ";
+    for (int i = 0; i < nbloques; i++){
+        if (disco[i] == 0) cout << '.';
+        else cout << (char)((esidx[i] ? 'a' : 'A') + disco[i] % 26);
+    }
+    cout << endl;
+}
+
+string corto(string s){
+    if (s.size() > 80) return s.substr(0, 80) + "...";
+    return s;
+}
     esidx[b] = 0;
 }
