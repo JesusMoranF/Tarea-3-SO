@@ -22,7 +22,7 @@ int nbloques, bloquekb, bloquebytes, tammin, tammax;
 int modo; // 1 contigua, 2 enlazada, 3 indexada
 string nombremodo;
 vector<int> disco;  // 0 = libre, otro valor = id del archivo dueño
-vector<int> sig;    // enlazada es el siguiente bloque de datos, en indexada es el siguiente bloque indice -1 
+vector<int> sig;  // enlazada es el siguiente bloque de datos, en indexada es el siguiente bloque indice -1 
 vector<int> esidx;  // 1 si el bloque es un bloque indice
 vector<archivo> archivos;
 int creados = 0, eliminados = 0;
@@ -204,4 +204,150 @@ void eliminar(){
     mapa();
 }
 
+void acceso(){
+    if (archivos.empty()) return;
+    archivo &a = archivos[rand() % archivos.size()];
+    long bytes = (long)a.tam * 1024;
+    long pos = rand() % bytes;
+    int usable = bloquebytes;
+    if (modo == 2){
+    usable -= ptr; 
+}
+    int lb = pos/usable;
+    int acc = 1, fis, idx = -1;
 
+    if (modo == 1){
+        fis = a.datos[0] + lb; // inicio + desplazamiento
+    } else if (modo == 2){
+        fis = a.datos[0];
+        for (int i = 0; i < lb; i++) { // se recorre la lista enlazada
+            fis = sig[fis];
+            acc++;
+        }
+    }else{
+        int porindice = bloquebytes / ptr - 1;
+        idx = a.indices[0];
+        for (int i = 0; i < lb /porindice; i++){ // se recorre la cadena de bloques indice
+            idx = sig[idx];
+            acc++;
+     }
+        acc++; // lectura del bloque de datos
+        fis = a.datos[lb];
+    }
+
+    sumaacc += acc;
+    nacc++;
+    muestra();
+    cout << "[t=" << segundos() << "s] acceso archivo " << a.id << ": byte " << pos << " -> bloque logico " << lb << " -> bloque fisico " << fis;
+    if (modo == 3) cout << " (via bloque indíce " << idx << ")";
+    cout << ", accesos a disco: " << acc << endl;
+    int m, c;
+    huecos(m, c);
+    cout << "  fragmentacion externa: " << fragmentacion() << "% (" << c << " huecos, mayor hueco " << m << " de " << libres() << " bloques libres)" << endl;
+    mapa();
+}
+
+// primer hilo, crea un archivo cada 2 segundos
+void hilocrear(){
+    auto prox = inicio + chrono::milliseconds(2 * unidad);
+    unique_lock<mutex> lk(mtx);
+    while (activo) {
+        if (cv.wait_until(lk, prox, [] {return !activo;})) break;
+        crear();
+        prox += chrono::milliseconds(2 * unidad);
+    }
+}
+
+// segundo hilo, desde t=30s cada 5s elimina un archivo y simula un acceso
+void hiloeventos(){
+    auto prox = inicio + chrono::milliseconds(30 * unidad);
+    unique_lock<mutex> lk(mtx);
+    while (activo){
+        if (cv.wait_until(lk, prox, [] {return !activo;})) break;
+        eliminar();
+        acceso();
+        prox += chrono::milliseconds(5 * unidad);
+    }
+}
+
+void estadisticas(){
+    int libre = libres();
+    int usados = nbloques - libre;
+    int overhead = 0;
+    for (int i = 0; i < (int)archivos.size(); i++) {
+        if (modo ==3) overhead += archivos[i].indices.size();
+        if (modo ==2) overhead += archivos[i].datos.size();
+    }
+    cout << endl << "stats" << endl;
+    cout <<"Motivo del termino: " <<motivo <<endl;
+    cout <<"Mecanismo: "<<nombremodo <<", duracion: " << segundos()<< " s" << endl;
+    cout << "Bloques usados: " <<usados << " de " << nbloques << " (" << 100.0 * usados/nbloques << "% del disco)"<<endl;
+    cout <<"Bloques libres: " << libre<< " (" << (long)libre * bloquekb << " KB)" << endl;
+    if (modo == 3) cout<< "Bloques indice: " << overhead << endl;
+    if (modo == 2) cout << "Punteros: " << overhead << " de " <<ptr << " bytes = "<< overhead*ptr << " bytes" < endl;
+    cout << "Archivos creados: " << creados << ", eliminados: " <<eliminados << ", presentes: "<< archivos.size()<<endl;
+    cout << "Fragmentacion externa final: "<< fragmentacion()<< "%";
+    if (nmuestras > 0) cout << ", promedio: "<<sumafrag/nmuestras << "%, maxima: "<<maxfrag<< "%";
+    cout <<endl;
+    if (nacc > 0) cout << "Promedio de accesos para localizar un bloque: " << (double)sumaacc/nacc << " (" << nacc << " accesos simulados)" <<endl;
+    else cout << "No hubo accesos simulados (el programa termino antes de los 30s)" <<endl;
+
+    cout << "Archivos presentes en el disco:" <<endl;
+    for (int i = 0; i < (int)archivos.size(); i++){
+        archivo &a = archivos[i];
+        cout<<"  archivo "<< a.id<< " (" << a.tam << " KB): ";
+        if (modo == 3) cout << "indice(s) [" << corto(rangos(a.indices)) << "], datos ";
+        cout<<"[" << corto(rangos(a.datos)) << "]"<<endl;
+    }
+}
+
+long leer(string msg, long minv, long maxv){
+    long x;
+    while (true){
+        cout << msg;
+        if (!(cin >> x)){
+            if (cin.eof()) exit(1);
+            cin.clear();
+            cin.ignore(1000, '\n');
+        } else if (x >= minv && x <= maxv){
+            return x;
+     }
+        cout<< "  valor invalido, debe estar entre " <<minv << " y "<< maxv<<endl;
+    }
+}
+
+int main(int argc, char *argv[]){
+    if (argc > 1 && string(argv[1]) == "rapido") unidad = 1; // 1 ms por segundo simulado solo para pruebas
+    srand(time(NULL));
+
+    long mb = leer("Tamano del disco (MB): ", 1, 4096);
+    bloquekb = leer("Tamano del bloque (KB): ", 1, mb * 1024);
+    nbloques = mb * 1024 / bloquekb;
+    bloquebytes = bloquekb * 1024;
+
+    while (modo == 0){
+        cout << "Mecanismo (contigua, enlazada, indexada): ";
+        cin >> nombremodo;
+        if (cin.eof()) return 1;
+        if (nombremodo == "contigua") modo = 1;
+        else if (nombremodo == "enlazada") modo = 2;
+        else if (nombremodo == "indexada") modo = 3;
+        else cout << "  mecanismo invalido" << endl;
+    }
+
+    tammin = leer("Tamano minimo de archivo (KB): ", 1, mb*1024);
+    tammax = leer("Tamano maximo de archivo (KB): ", tammin, mb*1024);
+
+    disco.assign(nbloques, 0);
+    sig.assign(nbloques, -1);
+    esidx.assign(nbloques, 0);
+    cout<<endl << "Disco: "<< nbloques <<" bloques de " <<bloquekb <<" KB, mecanismo " <<nombremodo <<endl;
+
+    inicio = chrono::steady_clock::now();
+    thread t1(hilocrear);
+    thread t2(hiloeventos);
+    t1.join();
+    t2.join();
+    estadisticas();
+    return 0;
+}
