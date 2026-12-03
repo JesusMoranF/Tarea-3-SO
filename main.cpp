@@ -36,3 +36,50 @@ mutex mtx;
 condition_variable cv;
 bool activo = true;
 string motivo = "";
+
+int techo(long a, long b){
+    return (a+b - 1) /b;
+}
+
+int libres(){
+    int c = 0;
+    for (int i = 0; i< nbloques; i++){
+        if (disco[i] == 0) c++;
+ }
+    return c;
+}
+
+void huecos(int &mayor, int &cant){
+    int run = 0;
+    mayor = 0;
+    cant = 0;
+    for (int i = 0; i < nbloques; i++){
+        if (disco[i] == 0){
+            run++;
+            if (run == 1) cant++;
+            if (run > mayor) mayor = run;
+        }else{
+            run = 0;
+     }
+    }
+}
+
+double fragmentacion(){
+    int l = libres(), m, c;
+    if (l == 0) return 0;
+    huecos(m, c);
+    return 100.0 * (l - m) / l;
+}
+
+void muestra(){
+    double f = fragmentacion();
+    sumafrag += f;
+    if (f > maxfrag) maxfrag = f;
+    nmuestras++;
+}
+
+void liberarbloque(int b) {
+    disco[b] = 0;
+    sig[b] = -1;
+    esidx[b] = 0;
+}
